@@ -17,8 +17,12 @@ dnf5 -y install \
 dnf5 -y install "${KOJI}/kernel-devel-${KVER}.rpm" "${KOJI}/kernel-devel-matched-${KVER}.rpm"
 
 # Herramientas + código del driver, y compilación
+# (akmods compila con un usuario sin privilegios: necesita /tmp y /var/tmp escribibles)
 dnf5 -y install akmod-wl
-if ! akmods --force --kernels "${KVER}" --kmod wl; then
+mkdir -p /tmp /var/tmp && chmod 1777 /tmp /var/tmp
+akmods --force --kernels "${KVER}" --kmod wl || true
+# akmods devuelve 0 aunque falle: comprobamos que el RPM existe de verdad
+if ! ls /var/cache/akmods/wl/kmod-wl-"${KVER}"-*.rpm >/dev/null 2>&1; then
   cat /var/cache/akmods/wl/*.log || true
   exit 1
 fi
